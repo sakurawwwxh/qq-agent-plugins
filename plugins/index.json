@@ -1,7 +1,7 @@
 {
   "version": 1,
   "note": "qq-agent-plus 的官方插件索引。控制台「设置 → 插件」默认从这个文件读可安装的插件（宿主侧 plugins.indexUrls / plugins.indexUrl 可改）。字段：必填 id / version / sha256 / 下载地址（downloadUrl、tarball、url 三个名字任选其一，按这个顺序取第一个）；可选 name / description / author / homepage / tags / capabilities / apiVersion / minVersion / revoked。apiVersion 与 minVersion 对不上的条目照样列出来，只是标成「本机装不了」并说明原因。**sha256 是必填**：包先按它校验再换入，所以即使走镜像/CDN，内容被换过也一定会被发现。",
-  "updatedAt": "2026-12-05",
+  "updatedAt": "2026-12-06",
   "plugins": [
     {
       "id": "bilibili",
@@ -37,6 +37,41 @@
       "size": 39239,
       "updatedAt": "2026-11-10",
       "downloads": 213
+    },
+    {
+      "id": "e926-search",
+      "name": "e926 寻图",
+      "version": "1.0.7",
+      "description": "e926（e621 全年龄镜像）寻图：搜作品、查作者更新、随机一张、按号直查；默认只出全年龄内容。",
+      "author": "Daoguan-king",
+      "homepage": "https://github.com/Daoguan-king/qq-agent-plugins",
+      "apiVersion": 2,
+      "minVersion": "0.9.5",
+      "tags": [
+        "社区",
+        "媒体",
+        "福瑞"
+      ],
+      "capabilities": [
+        "tools",
+        "http",
+        "config",
+        "storage",
+        "media",
+        "send",
+        "log",
+        "secrets"
+      ],
+      "downloadUrl": "https://github.com/sakurawwwxh/qq-agent-plugins/releases/download/packages/e926-search-1.0.7.tar.gz",
+      "sha256": "cbb730fa47e1c0e0177110d4459288b3b9eef361358caf24abc690177929620c",
+      "icon": "",
+      "category": "媒体",
+      "changelogUrl": "https://github.com/Daoguan-king/qq-agent-plugins/releases/tag/e926",
+      "readmeUrl": "",
+      "readme": "# e926 寻图 e926-search\n\n**一句话卖点**：在群里搜 e926（e621 的全年龄镜像）的作品、查作者有没有更新、随机来一张、按作品号直查。默认只出全年龄内容，不需要代理、不需要登录。\n\n## 能做什么\n- 搜作品：「在e上搜索 fox」返回作品号、作品页链接、作者、标签、评分与尺寸（标签用英文，越短命中越多）\n- 查更新：「e 上的 kenuwu 有更新吗」——每位作者记一条水位线，第一次只建基线，之后告诉你多了几条\n- 随机来一张：「来个随机的 e」会避开本会话最近发过的 200 个作品\n- 直查作品：`6806819` 或整条作品链接都认，额外给出去标记的简介与来源链接\n- 群里真发图：打开开关后，随机与直查直接把图发到群里（搜索与查更新只给链接）\n\n## 群里怎么问\n- 「在e上搜索 fox solo」\n- 「e 上的 kenuwu 作者有更新吗」\n- 「来个随机的 e」\n\n## 配置（可选）\n- `site` —— `e926`（默认，全年龄）或 `e621`；`allowAdult` 默认关，只有「站点是 e621 且它打开」才放开成人向\n- `sendImages` / `imageQuality` / `maxImageMb` —— 要不要发图、发哪一档（默认 `sample`）、单张上限（默认 8MB）\n- `sendMode` —— 默认 `auto`：宿主发不了文件时自动改成「让协议端自己去取」\n- `defaultCount` / `excludeTags` / `throttleMs` —— 默认条数、永久排除的标签、请求间隔（默认 1 秒）\n- `transport` —— 默认 `auto`；只有宿主通道被 Cloudflare 挑战时才改用插件自有的 HTTP/2 通道。**宿主 0.9.10 起一律走宿主通道，不用管这一项**\n- `username` / `apiKey` —— 可留空（公开作品不需要）。填了之后设置页的「检测登录」会实测一次：200 显示登录有效，401 说明 Key 或用户名不对\n\n## 边界\n- 默认全年龄：站点是 e926 或成人开关关着一律只出 `rating:s`，本地还会再筛一遍。看成人向要两步：站点切 e621 + 打开成人开关\n- 只发群聊，私聊与控制台只给链接；原图常有十几 MB，所以优先发 `sample` 档\n- 站点硬限流 2 请求/秒，插件默认 1 请求/秒，别连着追问\n- `title` 是插件按简介/角色/标签拼出来的，不是官方标题；也不给作品总数（计数接口匿名不可用）\n- e621.net 在部分网络下连不上（宿主不吃系统代理），插件会直接说明，切回 e926 即可\n- 容器化部署要把宿主的 `data/plugin-data` 按相同绝对路径挂进协议端容器，否则发图会退化成「转发」；`media` 目录的属主必须是宿主进程用户（用 root 手建目录会 `EACCES`）\n- 「转发」是让协议端自己去下载图片，依赖协议端自己的 HTTP 版本：协议端只支持 HTTP/1.1 时，遇到 Cloudflare 挑战会 403。本机下载是通的就别把发图方式固定成 `forward`（用 `auto`）。另外发大图时宿主 12 秒内可能还没传完，插件会说「可能稍后仍会到」，**不要再让它转发**，否则会发两张\n- 不写文件、不上传，状态只存在宿主存储里；没有定时任务，也不会主动发言\n\n## 装\n控制台左侧「插件」→ 安装 → 启用。手工装：把 `README.md`、`index.mjs`、`plugin.json` 拷到 `$DATA_DIR/plugins/e926-search/`。",
+      "size": 43371,
+      "updatedAt": "2026-10-27",
+      "downloads": 397
     },
     {
       "id": "exchange-rate",
@@ -221,6 +256,75 @@
       "downloads": 461
     },
     {
+      "id": "meme-finder",
+      "name": "表情包搜发",
+      "version": "1.0.10",
+      "description": "群聊里按情绪搜表情包、以群文件发出；来源默认「梗鲸+Giphy」都查（梗鲸中文、Giphy 英文自动映射），只发群聊。Giphy 无 Key 时抓网页（无分级过滤）并先发 200px 小档；插件不自带代理，国内网络到 api.giphy.com 常被 DNS 污染或阻断时会自动改抓网页，要用 API 需自配代理。",
+      "author": "Daoguan-king",
+      "homepage": "https://github.com/Daoguan-king/qq-agent-plugins",
+      "apiVersion": 2,
+      "minVersion": "0.9.10",
+      "tags": [
+        "社区",
+        "媒体"
+      ],
+      "capabilities": [
+        "tools",
+        "http",
+        "config",
+        "storage",
+        "media",
+        "send",
+        "log",
+        "secrets"
+      ],
+      "downloadUrl": "https://github.com/sakurawwwxh/qq-agent-plugins/releases/download/packages/meme-finder-1.0.10.tar.gz",
+      "sha256": "a5cd69127e8ab301277f7888a147a17ecfff912c7246f38bb08f2cc7e86719a0",
+      "icon": "",
+      "category": "媒体",
+      "changelogUrl": "https://github.com/Daoguan-king/qq-agent-plugins/releases/tag/meme",
+      "readmeUrl": "",
+      "readme": "# 表情包搜发 meme-finder\n\n**一句话卖点**：群聊到情绪高点时，机器人自己搜张梗图当群文件发出来。\n\n## 能做什么\n- 按情绪找图：「无语」「委屈」「摸鱼」扩成同义词组后按梗名/角色打分。\n- 按角色挑：梗鲸有 DeepSeek娘、Claude娘 等 12 个角色。\n- 先看菜单：`list_memes` 只列编号，点第 3 张再用 `send_pick` 发。\n\n## 群里怎么问\n- 「来张无语的」「笑死，配张图」\n- 「有没有 Claude娘 的」「先列几张，我挑一张」\n\n## 配置\n- `site` —— 图库来源：梗鲸 / Giphy / 都要，**默认都要**。\n- `animFormat` —— 动图格式，默认 gif（QQ 不播动图 webp，想更省流量可切 webp）。\n- `maxCount` 一次最多几张（1-3，默认 1）；`maxPerHour` / `maxPerDay` 每群额度（默认 6 / 30）。\n- `catalogRefreshHours` 梗鲸刷新间隔（默认 12h）。\n- `giphyApiKey` / `giphyRating` —— 填了才走官方接口、才有分级过滤（默认 pg-13）；`giphyScrape` 管无 Key 时是否抓页。\n\n## 边界\n- **不自带代理**：国内网络到 api.giphy.com 常被 DNS 污染或 IP 阻断，插件会自动改抓网页（内容无分级过滤）；要用 API 得自己给宿主配代理。\n- **Giphy 用英文更准**：常见中文情绪词自动映射，梗鲸仍用中文。\n- 发出去是**群文件**不是内联图片；只能发群里，私聊回「表情包只能发到群里」。\n- 未配 Key 时默认先发 200px 小档（Giphy 只有 200px 与全尺寸两档），保证慢网也发得出；全尺寸 gif 超 8MB 自动改发 200w.gif。\n- 慢网已知残留：gif 下完了但回执超时，会改发 webp（QQ 里不动），仍发得出。\n- 发不出去时只给图片转发指令，不退成 mp4；容器化部署首次发图可能报一次错，失败后自动转发。\n- 梗鲸可能改版；内置快照，刷新失败降级。\n\n## 装\n控制台左侧「插件」→ 安装 → 启用；手工：拷到 `$DATA_DIR/plugins/meme-finder/`。\n",
+      "size": 99607,
+      "updatedAt": "2026-10-27",
+      "downloads": 612
+    },
+    {
+      "id": "pawchive-search",
+      "name": "爪上搜 Pawchive",
+      "version": "2.0.5",
+      "description": "【成人向】爪上（Pawchive，站点 pawchive.pw，也叫「爪」「爪上」「爪上搜」）的搜图与发图插件：按关键词搜作品、查作者更新、随机来一篇，可直接把图发到群里（默认开，可在设置里关）。",
+      "author": "Daoguan-king",
+      "homepage": "https://github.com/Daoguan-king/qq-agent-plugins",
+      "apiVersion": 2,
+      "minVersion": "0.9.6",
+      "tags": [
+        "社区",
+        "媒体",
+        "成人向"
+      ],
+      "capabilities": [
+        "tools",
+        "http",
+        "storage",
+        "config",
+        "log",
+        "media",
+        "send"
+      ],
+      "downloadUrl": "https://github.com/sakurawwwxh/qq-agent-plugins/releases/download/packages/pawchive-search-2.0.5.tar.gz",
+      "sha256": "18b26b61f6de325ba052186e16defeed9c19cf3ed76cebee2c5d5ac0d033f660",
+      "icon": "",
+      "category": "媒体",
+      "changelogUrl": "https://github.com/Daoguan-king/qq-agent-plugins/releases/tag/pawchive",
+      "readmeUrl": "",
+      "readme": "# 爪上搜 pawchive-search\n\n**一句话卖点**：Pawchive（爪上）检索与发图：搜作品、查作者、追更、随机抽，命中后直接发图到群。\n\n## 能做什么\n- 搜作品：`search` 传 `kw`，返回作品名、作者、作品页链接、原图与缩略图直链。\n- 发图：群里默认发一张（`sent=true`），发不出去时给 `forward` 转发指令。\n- 按作者查：`creator` 传 `name` 或作者页链接，解析作者号列最新作品；`checkUpdate=true` 变追更。\n- 随机：`random`。\n\n## 群里怎么问\n- 爪上搜一下 frieren 的图\n- 爪有啥米哈游的图没\n\n## 配置\n- `sendImage` 是否发图、`sendMode` 选 `auto`/`forward`/`host`、`sendCount` 1-3、`maxImageMb` 默认 20。\n\n## 边界\n- 成人向：索引 patreon / fanbox / discord 的成人作品，只在允许的群开。\n- 文件有三种状态：都在 / 只有缩略图 / 都没了。`attachmentUrl` 是原图、可能 404；`thumbnailUrl` 更容易命中但不保证；都没有只给作品页。\n- 容器部署时协议端看不到宿主 media 目录，`cap.send.file` 会失败；插件自动改成给 `forward`。**首次发图可能报一次错，属正常探路**，之后窗口 30 分钟起翻倍、最长 12 小时才重试，成功一次清零，原始报错只进日志。\n- 转发给 `send_group_file` 用 `thumbnailUrl`；已发过就别再转发。\n- 只支持群聊，私聊只给链接。\n- `httpDomains` 只放行 `pawchive.pw` 及子域。\n- Linux 隔离下按作者名查不可用；给作者链接或 `service`+`id` 时其余可用。\n- tags 常是 postgres 数组字符串，解析成数组；约四成 null。\n- 会限流：连发回 429，插件串行并退避重试一次。\n\n## 装\n控制台左侧「插件」→ 安装 → 启用；手工：拷到 `$DATA_DIR/plugins/pawchive-search/`。",
+      "size": 27446,
+      "updatedAt": "2026-10-27",
+      "nsfw": true,
+      "downloads": 400
+    },
+    {
       "id": "pixiv-illust",
       "name": "Pixiv 来张图",
       "version": "2.0.2",
@@ -282,6 +386,33 @@
       "downloads": 505
     },
     {
+      "id": "sing",
+      "name": "点歌唱歌",
+      "version": "1.0.6",
+      "description": "点歌唱歌：群里说「用语音唱一首X」，机器人用你训练好的音色翻唱并发语音条；非点歌文本交给 Breeze TTS 说话。同一套后端仓库（say-sing-drawPlugin）还带本地画图（Qwen-Image-2.1-Turbo），但画图由宿主的「画图」设置指向同一网关，本插件本身不提供画图工具。⚠️ 唱歌/说话的换声与网关要跑在使用者自己的电脑上；本机没开时只会提示后端离线。",
+      "author": "BAOfanTing",
+      "homepage": "https://github.com/BAOfanTing/say-sing-drawPlugin",
+      "apiVersion": 2,
+      "minVersion": "0.9.10",
+      "tags": [
+        "社区",
+        "语音",
+        "媒体"
+      ],
+      "capabilities": [
+        "tools",
+        "schedule",
+        "log",
+        "config",
+        "secrets",
+        "http",
+        "storage"
+      ],
+      "downloadUrl": "https://github.com/sakurawwwxh/qq-agent-plugins/releases/download/packages/sing-1.0.6.tar.gz",
+      "sha256": "6a8ef1250601d68a1ed73d2a9b5c9a216a97428cbae9a959d8a39adcaf27bc63",
+      "downloads": 328
+    },
+    {
       "id": "suan-gua",
       "name": "算卦",
       "version": "2.0.1",
@@ -311,6 +442,40 @@
       "size": 40840,
       "updatedAt": "2026-10-27",
       "downloads": 415
+    },
+    {
+      "id": "tieba",
+      "name": "百度贴吧",
+      "version": "1.0.0",
+      "description": "百度贴吧（App 协议直连，免浏览器）：免登录即可逛吧看帖、读高赞热评、展开楼中楼与沉淀各吧神评语感；在控制台填入 BDUSS 后可解锁关注列表、查看 @我/回复我、每日签到，以及默认关闭且受四道门禁保护的公开回帖。",
+      "author": "pehtos",
+      "homepage": "https://github.com/pehtos/qq-agent-plugin-tieba",
+      "apiVersion": 2,
+      "minVersion": "0.9.10",
+      "tags": [
+        "社区",
+        "媒体",
+        "贴吧"
+      ],
+      "capabilities": [
+        "tools",
+        "http",
+        "config",
+        "secrets",
+        "approval",
+        "quota",
+        "storage",
+        "log"
+      ],
+      "downloadUrl": "https://github.com/sakurawwwxh/qq-agent-plugins/releases/download/packages/tieba-1.0.0.tar.gz",
+      "sha256": "68e5ff3abd205deff46d4ca22cfcc0edc8b0a5a34148b04cac5e019fb0d9aa2f",
+      "icon": "",
+      "category": "社区",
+      "changelogUrl": "https://github.com/sakurawwwxh/qq-agent-plugins/releases",
+      "readmeUrl": "https://github.com/pehtos/qq-agent-plugin-tieba/blob/main/README.md",
+      "readme": "# 百度贴吧 tieba\n\n**免浏览器、免 curl 的百度贴吧沙箱插件（`apiVersion: 2`）** —— 走贴吧 App 端协议（`tiebac.baidu.com`），绕开云服务器机房 IP 访问网页版触发 403 百度安全验证的问题，免登录即可逛吧看帖、读高赞热评、展开楼中楼与沉淀各吧神评语感；扫码登录或填入 `BDUSS` 后解锁消息中心、每日签到与可选回帖。\n\n## 能做什么\n\n- **免登录只读逛帖**：\n  - `browse`：按最新回复 / 发帖时间 / 精华逛指定贴吧（支持关键词置前、过滤广告帖、标记近 7 天已读状态）；不传吧名时只从「常逛的吧」挑，不翻老号历史关注列表；\n  - `read`：读主楼与楼层正文、作者名、真实点赞数 `agree`、图片数量与楼中楼预览（支持 `hotOnly` 热评 / `lzOnly` 只看楼主），自动挑高赞短评沉淀到该吧语感风格库；\n  - `floor`：展开任意楼层的完整楼中楼子回复；\n  - `style_refs`：检索各吧沉淀下来的高赞参考语感（只学语感，不改人设）。\n- **扫码登录 / BDUSS 解锁互动**：\n  - `login`：支持在控制台「插件 → 百度贴吧 → 扫码登录」直接弹出二维码（用手机百度贴吧 App 或百度 App 扫码），后台长轮询协程自动把 `BDUSS` 加密写入宿主 `secrets`（群聊硬禁止）；\n  - `account`：查看登录态、已关注的吧、`@我` 与 `回复我` 消息中心、手动解除风控熔断；\n  - `sign`（写操作）：单个吧或「常逛的吧」每日签到（未关注时可选先关注再签，同日自动去重）；\n  - `reply`（写操作，默认关闭）：发表主楼回帖或楼中楼，内置客服腔与外链拦截（`toneGate`）、4~350 字校验、同一帖子每日限回 1 次、60 秒冷却与每日配额保护。\n\n## 安全与边界\n\n- **零第三方依赖**：纯 Node.js ESM 单文件，不 `spawn` 子进程、不写插件目录外任何文件，完整运行在 `--permission` + `unshare --net` 严格沙箱内；\n- **不声明 `observe` / `send`**：既不能偷看群聊消息，也不能以机器人身份主动向群聊发言；\n- **最小域名白名单**：仅声明 `tiebac.baidu.com`（App 协议读写）、`tieba.baidu.com`（`tbs` 登录态兜底）、`passport.baidu.com`（官方扫码登录）；\n- **风控熔断**：进程内串行请求 + 随机抖动限速；遇到百度安全验证或频控立即熔断（默认 30 分钟），期间不再发任何请求；\n- **凭据隔离**：`BDUSS` 仅存于宿主加密 `secrets`，回执与日志绝不回显。\n\n## 安装与配置\n\n1. 控制台左侧「插件」→ 安装 → 启用（手工安装：把包内文件解压到 `$DATA_DIR/plugins/tieba/`）；\n2. 在「插件 → 百度贴吧 → 逛吧与节奏」填上想常逛的吧名（如 `steam, 猫咪, 动漫`），点保存；\n3. 如需签到、查回复或公开回帖，点下方「扫码登录」（用手机百度贴吧 App 或百度 App 扫码）或手动填入 `BDUSS`。\n\n## 致谢与许可\n\n- 本插件为 MIT 开源许可；部分社区语风库与客服腔拦截设计思路致谢 MIT 开源项目 [Nekomeow114/dsh-tieba-dive](https://github.com/Nekomeow114/dsh-tieba-dive)。\n",
+      "size": 23427,
+      "updatedAt": "2026-12-06"
     },
     {
       "id": "translate",
@@ -371,110 +536,6 @@
       "downloads": 643
     },
     {
-      "id": "pawchive-search",
-      "name": "爪上搜 Pawchive",
-      "version": "2.0.5",
-      "description": "【成人向】爪上（Pawchive，站点 pawchive.pw，也叫「爪」「爪上」「爪上搜」）的搜图与发图插件：按关键词搜作品、查作者更新、随机来一篇，可直接把图发到群里（默认开，可在设置里关）。",
-      "author": "Daoguan-king",
-      "homepage": "https://github.com/Daoguan-king/qq-agent-plugins",
-      "apiVersion": 2,
-      "minVersion": "0.9.6",
-      "tags": [
-        "社区",
-        "媒体",
-        "成人向"
-      ],
-      "capabilities": [
-        "tools",
-        "http",
-        "storage",
-        "config",
-        "log",
-        "media",
-        "send"
-      ],
-      "downloadUrl": "https://github.com/sakurawwwxh/qq-agent-plugins/releases/download/packages/pawchive-search-2.0.5.tar.gz",
-      "sha256": "18b26b61f6de325ba052186e16defeed9c19cf3ed76cebee2c5d5ac0d033f660",
-      "icon": "",
-      "category": "媒体",
-      "changelogUrl": "https://github.com/Daoguan-king/qq-agent-plugins/releases/tag/pawchive",
-      "readmeUrl": "",
-      "readme": "# 爪上搜 pawchive-search\n\n**一句话卖点**：Pawchive（爪上）检索与发图：搜作品、查作者、追更、随机抽，命中后直接发图到群。\n\n## 能做什么\n- 搜作品：`search` 传 `kw`，返回作品名、作者、作品页链接、原图与缩略图直链。\n- 发图：群里默认发一张（`sent=true`），发不出去时给 `forward` 转发指令。\n- 按作者查：`creator` 传 `name` 或作者页链接，解析作者号列最新作品；`checkUpdate=true` 变追更。\n- 随机：`random`。\n\n## 群里怎么问\n- 爪上搜一下 frieren 的图\n- 爪有啥米哈游的图没\n\n## 配置\n- `sendImage` 是否发图、`sendMode` 选 `auto`/`forward`/`host`、`sendCount` 1-3、`maxImageMb` 默认 20。\n\n## 边界\n- 成人向：索引 patreon / fanbox / discord 的成人作品，只在允许的群开。\n- 文件有三种状态：都在 / 只有缩略图 / 都没了。`attachmentUrl` 是原图、可能 404；`thumbnailUrl` 更容易命中但不保证；都没有只给作品页。\n- 容器部署时协议端看不到宿主 media 目录，`cap.send.file` 会失败；插件自动改成给 `forward`。**首次发图可能报一次错，属正常探路**，之后窗口 30 分钟起翻倍、最长 12 小时才重试，成功一次清零，原始报错只进日志。\n- 转发给 `send_group_file` 用 `thumbnailUrl`；已发过就别再转发。\n- 只支持群聊，私聊只给链接。\n- `httpDomains` 只放行 `pawchive.pw` 及子域。\n- Linux 隔离下按作者名查不可用；给作者链接或 `service`+`id` 时其余可用。\n- tags 常是 postgres 数组字符串，解析成数组；约四成 null。\n- 会限流：连发回 429，插件串行并退避重试一次。\n\n## 装\n控制台左侧「插件」→ 安装 → 启用；手工：拷到 `$DATA_DIR/plugins/pawchive-search/`。",
-      "size": 27446,
-      "updatedAt": "2026-10-27",
-      "nsfw": true,
-      "downloads": 400
-    },
-    {
-      "id": "e926-search",
-      "name": "e926 寻图",
-      "version": "1.0.7",
-      "description": "e926（e621 全年龄镜像）寻图：搜作品、查作者更新、随机一张、按号直查；默认只出全年龄内容。",
-      "author": "Daoguan-king",
-      "homepage": "https://github.com/Daoguan-king/qq-agent-plugins",
-      "apiVersion": 2,
-      "minVersion": "0.9.5",
-      "tags": [
-        "社区",
-        "媒体",
-        "福瑞"
-      ],
-      "capabilities": [
-        "tools",
-        "http",
-        "config",
-        "storage",
-        "media",
-        "send",
-        "log",
-        "secrets"
-      ],
-      "downloadUrl": "https://github.com/sakurawwwxh/qq-agent-plugins/releases/download/packages/e926-search-1.0.7.tar.gz",
-      "sha256": "cbb730fa47e1c0e0177110d4459288b3b9eef361358caf24abc690177929620c",
-      "icon": "",
-      "category": "媒体",
-      "changelogUrl": "https://github.com/Daoguan-king/qq-agent-plugins/releases/tag/e926",
-      "readmeUrl": "",
-      "readme": "# e926 寻图 e926-search\n\n**一句话卖点**：在群里搜 e926（e621 的全年龄镜像）的作品、查作者有没有更新、随机来一张、按作品号直查。默认只出全年龄内容，不需要代理、不需要登录。\n\n## 能做什么\n- 搜作品：「在e上搜索 fox」返回作品号、作品页链接、作者、标签、评分与尺寸（标签用英文，越短命中越多）\n- 查更新：「e 上的 kenuwu 有更新吗」——每位作者记一条水位线，第一次只建基线，之后告诉你多了几条\n- 随机来一张：「来个随机的 e」会避开本会话最近发过的 200 个作品\n- 直查作品：`6806819` 或整条作品链接都认，额外给出去标记的简介与来源链接\n- 群里真发图：打开开关后，随机与直查直接把图发到群里（搜索与查更新只给链接）\n\n## 群里怎么问\n- 「在e上搜索 fox solo」\n- 「e 上的 kenuwu 作者有更新吗」\n- 「来个随机的 e」\n\n## 配置（可选）\n- `site` —— `e926`（默认，全年龄）或 `e621`；`allowAdult` 默认关，只有「站点是 e621 且它打开」才放开成人向\n- `sendImages` / `imageQuality` / `maxImageMb` —— 要不要发图、发哪一档（默认 `sample`）、单张上限（默认 8MB）\n- `sendMode` —— 默认 `auto`：宿主发不了文件时自动改成「让协议端自己去取」\n- `defaultCount` / `excludeTags` / `throttleMs` —— 默认条数、永久排除的标签、请求间隔（默认 1 秒）\n- `transport` —— 默认 `auto`；只有宿主通道被 Cloudflare 挑战时才改用插件自有的 HTTP/2 通道。**宿主 0.9.10 起一律走宿主通道，不用管这一项**\n- `username` / `apiKey` —— 可留空（公开作品不需要）。填了之后设置页的「检测登录」会实测一次：200 显示登录有效，401 说明 Key 或用户名不对\n\n## 边界\n- 默认全年龄：站点是 e926 或成人开关关着一律只出 `rating:s`，本地还会再筛一遍。看成人向要两步：站点切 e621 + 打开成人开关\n- 只发群聊，私聊与控制台只给链接；原图常有十几 MB，所以优先发 `sample` 档\n- 站点硬限流 2 请求/秒，插件默认 1 请求/秒，别连着追问\n- `title` 是插件按简介/角色/标签拼出来的，不是官方标题；也不给作品总数（计数接口匿名不可用）\n- e621.net 在部分网络下连不上（宿主不吃系统代理），插件会直接说明，切回 e926 即可\n- 容器化部署要把宿主的 `data/plugin-data` 按相同绝对路径挂进协议端容器，否则发图会退化成「转发」；`media` 目录的属主必须是宿主进程用户（用 root 手建目录会 `EACCES`）\n- 「转发」是让协议端自己去下载图片，依赖协议端自己的 HTTP 版本：协议端只支持 HTTP/1.1 时，遇到 Cloudflare 挑战会 403。本机下载是通的就别把发图方式固定成 `forward`（用 `auto`）。另外发大图时宿主 12 秒内可能还没传完，插件会说「可能稍后仍会到」，**不要再让它转发**，否则会发两张\n- 不写文件、不上传，状态只存在宿主存储里；没有定时任务，也不会主动发言\n\n## 装\n控制台左侧「插件」→ 安装 → 启用。手工装：把 `README.md`、`index.mjs`、`plugin.json` 拷到 `$DATA_DIR/plugins/e926-search/`。",
-      "size": 43371,
-      "updatedAt": "2026-10-27",
-      "downloads": 397
-    },
-    {
-      "id": "meme-finder",
-      "name": "表情包搜发",
-      "version": "1.0.10",
-      "description": "群聊里按情绪搜表情包、以群文件发出；来源默认「梗鲸+Giphy」都查（梗鲸中文、Giphy 英文自动映射），只发群聊。Giphy 无 Key 时抓网页（无分级过滤）并先发 200px 小档；插件不自带代理，国内网络到 api.giphy.com 常被 DNS 污染或阻断时会自动改抓网页，要用 API 需自配代理。",
-      "author": "Daoguan-king",
-      "homepage": "https://github.com/Daoguan-king/qq-agent-plugins",
-      "apiVersion": 2,
-      "minVersion": "0.9.10",
-      "tags": [
-        "社区",
-        "媒体"
-      ],
-      "capabilities": [
-        "tools",
-        "http",
-        "config",
-        "storage",
-        "media",
-        "send",
-        "log",
-        "secrets"
-      ],
-      "downloadUrl": "https://github.com/sakurawwwxh/qq-agent-plugins/releases/download/packages/meme-finder-1.0.10.tar.gz",
-      "sha256": "a5cd69127e8ab301277f7888a147a17ecfff912c7246f38bb08f2cc7e86719a0",
-      "icon": "",
-      "category": "媒体",
-      "changelogUrl": "https://github.com/Daoguan-king/qq-agent-plugins/releases/tag/meme",
-      "readmeUrl": "",
-      "readme": "# 表情包搜发 meme-finder\n\n**一句话卖点**：群聊到情绪高点时，机器人自己搜张梗图当群文件发出来。\n\n## 能做什么\n- 按情绪找图：「无语」「委屈」「摸鱼」扩成同义词组后按梗名/角色打分。\n- 按角色挑：梗鲸有 DeepSeek娘、Claude娘 等 12 个角色。\n- 先看菜单：`list_memes` 只列编号，点第 3 张再用 `send_pick` 发。\n\n## 群里怎么问\n- 「来张无语的」「笑死，配张图」\n- 「有没有 Claude娘 的」「先列几张，我挑一张」\n\n## 配置\n- `site` —— 图库来源：梗鲸 / Giphy / 都要，**默认都要**。\n- `animFormat` —— 动图格式，默认 gif（QQ 不播动图 webp，想更省流量可切 webp）。\n- `maxCount` 一次最多几张（1-3，默认 1）；`maxPerHour` / `maxPerDay` 每群额度（默认 6 / 30）。\n- `catalogRefreshHours` 梗鲸刷新间隔（默认 12h）。\n- `giphyApiKey` / `giphyRating` —— 填了才走官方接口、才有分级过滤（默认 pg-13）；`giphyScrape` 管无 Key 时是否抓页。\n\n## 边界\n- **不自带代理**：国内网络到 api.giphy.com 常被 DNS 污染或 IP 阻断，插件会自动改抓网页（内容无分级过滤）；要用 API 得自己给宿主配代理。\n- **Giphy 用英文更准**：常见中文情绪词自动映射，梗鲸仍用中文。\n- 发出去是**群文件**不是内联图片；只能发群里，私聊回「表情包只能发到群里」。\n- 未配 Key 时默认先发 200px 小档（Giphy 只有 200px 与全尺寸两档），保证慢网也发得出；全尺寸 gif 超 8MB 自动改发 200w.gif。\n- 慢网已知残留：gif 下完了但回执超时，会改发 webp（QQ 里不动），仍发得出。\n- 发不出去时只给图片转发指令，不退成 mp4；容器化部署首次发图可能报一次错，失败后自动转发。\n- 梗鲸可能改版；内置快照，刷新失败降级。\n\n## 装\n控制台左侧「插件」→ 安装 → 启用；手工：拷到 `$DATA_DIR/plugins/meme-finder/`。\n",
-      "size": 99607,
-      "updatedAt": "2026-10-27",
-      "downloads": 612
-    },
-    {
       "id": "xiaoheihe",
       "name": "小黑盒",
       "version": "1.2.3",
@@ -509,33 +570,6 @@
       "size": 77667,
       "updatedAt": "2026-12-02",
       "downloads": 18
-    },
-    {
-      "id": "sing",
-      "name": "点歌唱歌",
-      "version": "1.0.6",
-      "description": "点歌唱歌：群里说「用语音唱一首X」，机器人用你训练好的音色翻唱并发语音条；非点歌文本交给 Breeze TTS 说话。同一套后端仓库（say-sing-drawPlugin）还带本地画图（Qwen-Image-2.1-Turbo），但画图由宿主的「画图」设置指向同一网关，本插件本身不提供画图工具。⚠️ 唱歌/说话的换声与网关要跑在使用者自己的电脑上；本机没开时只会提示后端离线。",
-      "author": "BAOfanTing",
-      "homepage": "https://github.com/BAOfanTing/say-sing-drawPlugin",
-      "apiVersion": 2,
-      "minVersion": "0.9.10",
-      "tags": [
-        "社区",
-        "语音",
-        "媒体"
-      ],
-      "capabilities": [
-        "tools",
-        "schedule",
-        "log",
-        "config",
-        "secrets",
-        "http",
-        "storage"
-      ],
-      "downloadUrl": "https://github.com/sakurawwwxh/qq-agent-plugins/releases/download/packages/sing-1.0.6.tar.gz",
-      "sha256": "6a8ef1250601d68a1ed73d2a9b5c9a216a97428cbae9a959d8a39adcaf27bc63",
-      "downloads": 328
     }
   ]
 }
