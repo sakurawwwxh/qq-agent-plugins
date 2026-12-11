@@ -1,7 +1,7 @@
 {
   "version": 1,
   "note": "qq-agent-plus 的官方插件索引。控制台「设置 → 插件」默认从这个文件读可安装的插件（宿主侧 plugins.indexUrls / plugins.indexUrl 可改）。字段：必填 id / version / sha256 / 下载地址（downloadUrl、tarball、url 三个名字任选其一，按这个顺序取第一个）；可选 name / description / author / homepage / tags / capabilities / apiVersion / minVersion / revoked。apiVersion 与 minVersion 对不上的条目照样列出来，只是标成「本机装不了」并说明原因。**sha256 是必填**：包先按它校验再换入，所以即使走镜像/CDN，内容被换过也一定会被发现。",
-  "updatedAt": "2026-12-10",
+  "updatedAt": "2026-12-11",
   "plugins": [
     {
       "id": "bilibili",
@@ -536,6 +536,40 @@
       "downloadUrl": "https://github.com/sakurawwwxh/qq-agent-plugins/releases/download/packages/sing-1.0.6.tar.gz",
       "sha256": "6a8ef1250601d68a1ed73d2a9b5c9a216a97428cbae9a959d8a39adcaf27bc63",
       "downloads": 364
+    },
+    {
+      "id": "tieba",
+      "name": "百度贴吧",
+      "version": "1.0.0",
+      "description": "百度贴吧（App 协议直连，免浏览器）：免登录即可逛吧看帖、读高赞热评、展开楼中楼与沉淀各吧神评语感；在控制台填入 BDUSS 后可解锁关注列表、查看 @我/回复我、每日签到，以及默认关闭且受四道门禁保护的公开回帖。",
+      "author": "pehtos",
+      "homepage": "https://github.com/pehtos/qq-agent-plugin-tieba",
+      "apiVersion": 2,
+      "minVersion": "0.9.10",
+      "tags": [
+        "社区",
+        "媒体",
+        "贴吧"
+      ],
+      "capabilities": [
+        "tools",
+        "http",
+        "config",
+        "secrets",
+        "approval",
+        "quota",
+        "storage",
+        "log"
+      ],
+      "downloadUrl": "https://github.com/sakurawwwxh/qq-agent-plugins/releases/download/packages/tieba-1.0.0.tar.gz",
+      "sha256": "e0000a7fec72956eeb96dab707017ff53683f4dd0f67a52a4b6e04f317287fe9",
+      "icon": "",
+      "category": "社区",
+      "changelogUrl": "https://github.com/sakurawwwxh/qq-agent-plugins/releases",
+      "readmeUrl": "https://github.com/pehtos/qq-agent-plugin-tieba/blob/main/README.md",
+      "readme": "# 百度贴吧 tieba\n\n**免浏览器、免 curl 的百度贴吧沙箱插件（`apiVersion: 2`）** —— 走贴吧 App 端协议（`tiebac.baidu.com`），绕开云服务器机房 IP 访问网页版触发 403 百度安全验证的问题，免登录即可逛吧看帖、读高赞热评、展开楼中楼与沉淀各吧神评语感；扫码登录或填入 `BDUSS` 后解锁消息中心、每日签到与可选回帖。\n\n## 能做什么\n\n- **免登录只读逛帖**：\n  - `browse`：按最新回复 / 发帖时间 / 精华逛指定贴吧（支持关键词置前、过滤广告帖、标记近 7 天已读状态）；不传吧名时只从「常逛的吧」挑，不翻老号历史关注列表；\n  - `read`：读主楼与楼层正文、作者名、真实点赞数 `agree`、图片数量与楼中楼预览（支持 `hotOnly` 热评 / `lzOnly` 只看楼主），自动挑高赞短评沉淀到该吧语感风格库；\n  - `floor`：展开任意楼层的完整楼中楼子回复；\n  - `style_refs`：检索各吧沉淀下来的高赞参考语感（只学语感，不改人设）。\n- **扫码登录 / BDUSS 解锁互动**：\n  - `login`：支持在控制台「插件 → 百度贴吧 → 扫码登录」直接弹出二维码（用手机百度贴吧 App 或百度 App 扫码），后台长轮询协程自动把 `BDUSS` 加密写入宿主 `secrets`（群聊硬禁止）；\n  - `account`：查看登录态、已关注的吧、`@我` 与 `回复我` 消息中心、手动解除风控熔断；\n  - `sign`（写操作）：单个吧或「常逛的吧」每日签到（未关注时可选先关注再签，同日自动去重）；\n  - `reply`（写操作，默认关闭）：发表主楼回帖或楼中楼，支持贴吧原生黄豆表情（读帖统一渲染为 `#(表情名)`，回帖自动归一化 `[滑稽]` 等常见写法并拦截纯表情灌水），内置客服腔与外链拦截（`toneGate`）、4~350 字校验、同一帖子每日限回 1 次、60 秒冷却与每日配额保护。\n\n## 安全与边界\n\n- **零第三方依赖**：纯 Node.js ESM 单文件，不 `spawn` 子进程、不写插件目录外任何文件，完整运行在 `--permission` + `unshare --net` 严格沙箱内；\n- **不声明 `observe` / `send`**：既不能偷看群聊消息，也不能以机器人身份主动向群聊发言；\n- **最小域名白名单**：仅声明 `tiebac.baidu.com`（App 协议读写）、`tieba.baidu.com`（`tbs` 登录态兜底）、`passport.baidu.com`（官方扫码登录）；\n- **风控熔断**：进程内串行请求 + 随机抖动限速；遇到百度安全验证或频控立即熔断（默认 30 分钟），期间不再发任何请求；\n- **账号操作只给主人**：关注列表、消息中心、扫码登录/退出只允许控制台或管理员私聊触发，普通群友和普通私聊用户只能读公开贴吧内容；\n- **签到授权是动作级**：签到/关注吧支持指定吧名或批量，宿主按整个签到动作审批；公开回帖仍绑定帖子 ID 与正文预览；\n- **凭据隔离**：`BDUSS` 仅存于宿主加密 `secrets`，回执与日志绝不回显。\n\n## 安装与配置\n\n1. 控制台左侧「插件」→ 安装 → 启用（手工安装：把包内文件解压到 `$DATA_DIR/plugins/tieba/`）；\n2. 在「插件 → 百度贴吧 → 逛吧与节奏」填上想常逛的吧名（如 `steam, 猫咪, 动漫`），点保存；\n3. 如需签到、查回复或公开回帖，点下方「扫码登录」（用手机百度贴吧 App 或百度 App 扫码）或手动填入 `BDUSS`。\n\n## 致谢与许可\n\n- 本插件为 MIT 开源许可；部分社区语风库与客服腔拦截设计思路致谢 MIT 开源项目 [Nekomeow114/dsh-tieba-dive](https://github.com/Nekomeow114/dsh-tieba-dive)。\n",
+      "size": 25173,
+      "updatedAt": "2026-12-11"
     }
   ]
 }
